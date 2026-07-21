@@ -1,0 +1,23 @@
+{
+  "name": "meeting-meter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Watch your meeting burn money in real time. A private, offline-capable meeting cost calculator.",
+  "license": "MIT",
+  "author": "Ali Arshad <justali987@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/justali987/meeting-meter.git"
+  },
+  "scripts": {
+    "start": "node tools/serve.js 4173",
+    "test": "playwright test",
+    "lint": "eslint .",
+    "icons": "python tools/make-icons.py"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.49.0",
+    "eslint": "^9.17.0"
+  }
+}

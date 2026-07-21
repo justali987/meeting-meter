@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Meeting Meter">
+  <title>Meeting Meter</title>
+  <rect width="512" height="512" rx="113" fill="#16161A"/>
+  <g fill="none" stroke-width="43.5" stroke-linecap="butt">
+    <path d="M102.4 322.6 A153.6 153.6 0 0 1 313.5 180.2" stroke="#4A4A52"/>
+    <path d="M313.5 180.2 A153.6 153.6 0 0 1 409.6 322.6" stroke="#E4572E"/>
+  </g>
+  <line x1="256" y1="322.6" x2="369.1" y2="274.6"
+        stroke="#FAFAF7" stroke-width="19.5" stroke-linecap="round"/>
+  <circle cx="256" cy="322.6" r="26.6" fill="#FAFAF7"/>
+  <circle cx="256" cy="322.6" r="11.2" fill="#16161A"/>
+</svg>

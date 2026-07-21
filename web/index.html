@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- The app makes no network requests at all once loaded, so the policy
+     can be as tight as 'self' with no inline script or style anywhere. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Meeting Meter — watch your meeting burn money in real time</title>
+<meta name="description" content="Enter your attendees and salaries, start the timer, and watch the money burn. A free, private, offline-capable meeting cost calculator. No ads, no accounts, no tracking.">
+<meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16161A" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Meeting Meter">
+<meta property="og:description" content="Watch your meeting burn money in real time. Free, private, works offline.">
+<meta property="og:image" content="icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="wrap">
+  <h1>Meeting <span>Meter</span></h1>
+  <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+    <span aria-hidden="true" id="themeIcon">◐</span>
+  </button>
+</header>
+
+<main class="wrap">
+  <noscript>
+    <div class="card">
+      <h2>JavaScript required</h2>
+      <p class="note">Meeting Meter runs entirely in your browser — there is no server to fall back to.
+      Please enable JavaScript to use the timer.</p>
+    </div>
+  </noscript>
+
+  <!-- ============ SETUP ============ -->
+  <section id="setup" aria-labelledby="setupHeading">
+    <div class="card">
+      <h2 id="setupHeading">This meeting</h2>
+
+      <div class="field">
+        <label for="people">People in the room</label>
+        <div class="row">
+          <input type="range" id="peopleRange" min="2" max="50" step="1" value="6"
+                 aria-hidden="true" tabindex="-1">
+          <input type="number" id="people" min="2" max="500" step="1" value="6"
+                 inputmode="numeric" class="num-sm" aria-describedby="peopleHint">
+        </div>
+        <p class="hint" id="peopleHint">Everyone whose time is being spent, including the people who are only half-listening.</p>
+      </div>
+
+      <div class="field">
+        <label for="salary">Average annual salary</label>
+        <div class="row">
+          <select id="currency" class="cur" aria-label="Currency">
+            <option value="USD">USD $</option>
+            <option value="EUR">EUR €</option>
+            <option value="GBP">GBP £</option>
+            <option value="AED">AED د.إ</option>
+            <option value="SAR">SAR ﷼</option>
+            <option value="INR">INR ₹</option>
+            <option value="PKR">PKR ₨</option>
+            <option value="CAD">CAD $</option>
+            <option value="AUD">AUD $</option>
+            <option value="SGD">SGD $</option>
+            <option value="JPY">JPY ¥</option>
+          </select>
+          <input type="number" id="salary" value="85000" min="1" max="100000000" step="1000"
+                 inputmode="numeric" aria-describedby="salaryHint">
+        </div>
+        <p class="hint" id="salaryHint">Rough is fine — it is an average, not an audit.</p>
+        <p class="error" id="formError" role="alert" hidden></p>
+      </div>
+
+      <details class="advanced">
+        <summary>Advanced</summary>
+        <div class="field">
+          <label for="hours">Working hours per year</label>
+          <input type="number" id="hours" value="2080" min="1" max="8760" step="10" inputmode="numeric"
+                 aria-describedby="hoursHint">
+          <p class="hint" id="hoursHint">2,080 = 40 hours × 52 weeks. Lower it to account for holidays.</p>
+        </div>
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" id="overhead">
+            <span>Include employer overhead (× 1.4)</span>
+          </label>
+          <p class="hint">Salary is only part of what a person costs. Benefits, payroll tax, equipment and
+          office space typically add 25–60% on top.</p>
+        </div>
+      </details>
+
+      <button class="btn btn-burn" id="startBtn" type="button">Start burning money</button>
+    </div>
+  </section>
+
+  <!-- ============ LIVE METER ============ -->
+  <section id="meter" aria-labelledby="meterHeading" hidden>
+    <h2 id="meterHeading" class="burn-label" tabindex="-1">This meeting has cost</h2>
+    <div id="cost" class="mono" role="timer">$0.00</div>
+
+    <div class="substats">
+      <span>Elapsed <b id="elapsed" class="mono">0:00</b></span>
+      <span>Burn rate <b id="rate" class="mono">—</b>/min</span>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-ghost" id="pauseBtn" type="button">Pause</button>
+      <button class="btn" id="endBtn" type="button">End meeting</button>
+    </div>
+    <p class="hint center kbd-hint">Press <kbd>Space</kbd> to pause, <kbd>Esc</kbd> to end.</p>
+
+    <div class="receipt">
+      <h3>Meeting receipt</h3>
+      <div id="lines"><p class="r-empty">Milestones will print here as money burns…</p></div>
+      <div class="r-total"><span>Running total</span><span id="rTotal" class="mono">$0.00</span></div>
+    </div>
+  </section>
+
+  <!-- ============ SUMMARY ============ -->
+  <section id="summary" aria-labelledby="summaryHeading" hidden>
+    <div class="center"><span class="stamp">MEETING ADJOURNED</span></div>
+    <h2 id="summaryHeading" class="sr-only" tabindex="-1">Meeting summary</h2>
+
+    <div class="receipt">
+      <h3>Final receipt</h3>
+      <div id="finalLines"></div>
+      <div class="r-total"><span>Total burned</span><span id="finalTotal" class="mono">$0.00</span></div>
+    </div>
+
+    <p class="verdict" id="verdict"></p>
+
+    <div class="share-row">
+      <button class="btn btn-ghost" id="shareBtn" type="button">Share summary</button>
+      <button class="btn" id="newBtn" type="button">New meeting</button>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Runs entirely in your browser. No accounts, no ads, no analytics, nothing leaves your device.</p>
+  <p><a href="https://github.com/justali987/meeting-meter">Source on GitHub</a> · MIT licensed</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="sr-only" id="srStatus" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
